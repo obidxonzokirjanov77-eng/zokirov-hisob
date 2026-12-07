@@ -326,6 +326,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .anim .irow:nth-child(n+6):not(.flash){animation-delay:.7s}
 @keyframes rowin{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
 
+/* ----- selected items keep breathing ----- */
+.chip.on{animation:chipalive 2.8s ease-in-out infinite}
+@keyframes chipalive{0%,100%{box-shadow:0 0 18px rgba(56,225,255,.35)}50%{box-shadow:0 0 32px rgba(56,225,255,.8)}}
+.chip.on .e{display:inline-block;animation:emojipop .6s cubic-bezier(.2,1.6,.4,1),ebob 2.6s ease-in-out .6s infinite}
+@keyframes ebob{0%,100%{transform:translateY(0) rotate(0)}32%{transform:translateY(-3px) rotate(-6deg)}66%{transform:translateY(-1px) rotate(5deg)}}
+.chip.on::after{animation:chipring .65s ease-out,chiphalo 2.8s ease-in-out .65s infinite}
+@keyframes chiphalo{0%,100%{transform:scale(1);opacity:.22}50%{transform:scale(1.07);opacity:.72}}
+.seg button{position:relative;overflow:hidden}
+.seg button.on{animation:segpop .4s cubic-bezier(.2,1.5,.4,1),segalive 3s ease-in-out .4s infinite}
+@keyframes segalive{0%,100%{box-shadow:0 0 18px rgba(56,225,255,.45)}50%{box-shadow:0 0 30px rgba(56,225,255,.85)}}
+.seg button.on::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-130%);animation:segsheen 3.6s ease-in-out 1s infinite;pointer-events:none}
+@keyframes segsheen{0%{transform:translateX(-130%)}45%,100%{transform:translateX(130%)}}
+.tabs button.on::before{animation:tabglow 2.4s ease-in-out infinite}
+@keyframes tabglow{0%,100%{box-shadow:0 0 14px rgba(56,225,255,.85);opacity:.85}50%{box-shadow:0 0 28px rgba(56,225,255,1);opacity:1}}
+.tabs button.on .ic{animation:iconpop .6s cubic-bezier(.2,1.5,.4,1),icbob 3s ease-in-out .6s infinite}
+@keyframes icbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+.bar.sel{animation:barlive 2.6s ease-in-out infinite}
+@keyframes barlive{0%,100%{opacity:.85}50%{opacity:1}}
+.mon.on{animation:barlive 2.6s ease-in-out infinite}
+.gcard.done{animation:donelive 3.4s ease-in-out infinite}
+@keyframes donelive{0%,100%{box-shadow:0 0 36px rgba(52,224,161,.16),inset 0 1px 0 rgba(255,255,255,.06)}50%{box-shadow:0 0 54px rgba(52,224,161,.4),inset 0 1px 0 rgba(255,255,255,.06)}}
+
 /* ----- splash ----- */
 .splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;transition:opacity .7s ease,transform .7s ease}
 .splash.out{opacity:0;transform:scale(1.08);pointer-events:none}
@@ -504,7 +526,88 @@ function load(){
     if(o&&Array.isArray(o.items)){S.items=o.items;S.settings=o.settings||{limit:0};S.mu=o.mu||{};S.su=o.su||0;S.goals=Array.isArray(o.goals)?o.goals:[];S.gu=o.gu||0;S.bk=+o.bk||0}}}
   catch(e){storageOK=false}
 }
-function save(){try{var j=JSON.stringify(S),was=localStorage.getItem(KEY);localStorage.setItem(KEY,j);if(was&&was!==j)localStorage.setItem(KEY+"-prev",was)}catch(e){if(storageOK)toast("Saqlab bo‘lmadi! Zaxira nusxa oling.");storageOK=false}}
+function save(){try{var j=JSON.stringify(S),was=localStorage.getItem(KEY);localStorage.setItem(KEY,j);if(was&&was!==j)localStorage.setItem(KEY+"-prev",was)}catch(e){if(storageOK)toast("Saqlab bo‘lmadi! Zaxira nusxa oling.");storageOK=false}
+  idbQueue();}
+
+/* ---------- durable storage: IndexedDB mirror + daily restore points ---------- */
+var IDB=null,idbT=null;
+function idbOpen(){
+  if(IDB)return IDB;
+  IDB=new Promise(function(res,rej){
+    try{
+      if(!window.indexedDB){rej(new Error("no idb"));return}
+      var r=indexedDB.open("zokirov-hisob",1);
+      r.onupgradeneeded=function(){
+        var d=r.result;
+        if(!d.objectStoreNames.contains("kv"))d.createObjectStore("kv");
+        if(!d.objectStoreNames.contains("snap"))d.createObjectStore("snap",{keyPath:"t"});
+      };
+      r.onsuccess=function(){res(r.result)};
+      r.onerror=function(){rej(r.error)};
+      r.onblocked=function(){rej(new Error("blocked"))};
+    }catch(e){rej(e)}
+  });
+  IDB.catch(function(){});
+  return IDB;
+}
+function idbRun(store,mode,fn){
+  return idbOpen().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(store,mode),req=fn(tx.objectStore(store));
+      tx.oncomplete=function(){res(req&&"result" in req?req.result:null)};
+      tx.onerror=function(){rej(tx.error)};
+      tx.onabort=function(){rej(tx.error)};
+    });
+  });
+}
+function idbPutState(){return idbRun("kv","readwrite",function(st){st.put({d:backupText(),mu:S.mu,su:S.su,gu:S.gu,bk:S.bk,u:Date.now()},"state")})}
+function idbGetState(){return idbRun("kv","readonly",function(st){return st.get("state")})}
+function idbSnaps(){return idbRun("snap","readonly",function(st){return st.getAll()})}
+function idbQueue(){clearTimeout(idbT);idbT=setTimeout(function(){idbPutState().then(snapMaybe,function(){})},900)}
+async function snapMaybe(){
+  if(!S.items.length&&!S.goals.length)return;
+  try{
+    var all=(await idbSnaps())||[];
+    all.sort(function(a,b){return b.t-a.t});
+    if(all.length&&ymd(new Date(all[0].t))===today())return;
+    await idbRun("snap","readwrite",function(st){
+      st.put({t:Date.now(),d:backupText(),n:S.items.length,g:S.goals.length});
+      all.slice(7).forEach(function(s){st.delete(s.t)});
+    });
+  }catch(e){}
+}
+async function idbSync(){
+  try{
+    var v=await idbGetState(),o=null;
+    if(v&&v.d){try{o=JSON.parse(v.d)}catch(e){}}
+    if(o&&Array.isArray(o.items)&&!S.items.length&&!S.goals.length&&(o.items.length||(o.goals||[]).length)){
+      S.items=o.items;S.settings=o.settings||S.settings;S.goals=o.goals||[];
+      S.mu=v.mu||{};S.su=v.su||0;S.gu=v.gu||0;S.bk=v.bk||0;
+      save();UI.anim=true;render();toast("Ma’lumot ichki zaxiradan tiklandi");
+    }else idbQueue();
+    snapMaybe();
+  }catch(e){}
+}
+function snapCard(){
+  var box=h("div",{});
+  box.appendChild(h("div",{class:"empty"},"Yuklanmoqda…"));
+  idbSnaps().then(function(a){
+    box.textContent="";
+    a=(a||[]).slice().sort(function(x,y){return y.t-x.t});
+    if(!a.length){box.appendChild(h("div",{class:"empty"},"Hali nusxa yo‘q. Ertaga o‘zi paydo bo‘ladi."));return}
+    a.forEach(function(s){
+      box.appendChild(h("div",{class:"dep",style:"grid-template-columns:1fr auto auto"},
+        h("span",{},longDate(ymd(new Date(s.t)))),
+        h("span",{class:"m"},s.n+" yozuv"+(s.g?" · "+s.g+" maqsad":"")),
+        h("button",{type:"button",class:"btn sec",style:"min-height:36px;padding:0 14px;font-size:13px",onclick:function(){restore(s.d)}},"Tiklash")));
+    });
+  },function(){box.textContent="";box.appendChild(h("div",{class:"empty"},"Nusxalarni o‘qib bo‘lmadi."))});
+  return h("section",{class:"card"},
+    h("h2",{class:"sec-t"},"Tiklash nuqtalari"),
+    h("p",{class:"note",style:"margin:0 0 8px"},"Ilova kuniga bir marta o‘zi ichki nusxa saqlaydi (oxirgi 8 tasi turadi). Biror narsa noto‘g‘ri ketsa, shu yerdan qaytarasiz."),
+    box,
+    h("p",{class:"note"},"Tiklash hech narsani o‘chirmaydi, faqat yo‘qolgan yozuvlarni qaytaradi."));
+}
 
 /* ---------- backup ---------- */
 function backupText(){return JSON.stringify({app:"zokirov-hisob",v:2,items:S.items,settings:S.settings,goals:S.goals})}
@@ -1250,6 +1353,7 @@ function viewSet(){
     h("div",{style:"margin-top:12px"},ta),
     h("p",{class:"note"},"Tiklash mavjud yozuvlarni o‘chirmaydi, faqat yo‘qlarini qo‘shadi.")));
 
+  wrap.appendChild(snapCard());
   var del=h("button",{class:"btn bad",type:"button"});
   armBtn(del,"Hamma yozuvlarni o‘chirish","Ha, hammasini o‘chirish",function(){var ms=Object.keys(S.mu);S.items=[];ms.forEach(touch);render();toast("Hammasi o‘chirildi")});
   wrap.appendChild(h("section",{class:"card"},
@@ -1265,7 +1369,8 @@ function viewSet(){
       h("li",{},"Saytni Safari’da oching."),
       h("li",{},"Pastdagi “Ulashish” tugmasini bosing."),
       h("li",{},"“Bosh ekranga qo‘shish” ni tanlang.")),
-    h("p",{class:"note"},"Zokirov hisob · 3-versiya")));
+    h("p",{class:"note"},"Zokirov hisob · 4-versiya")));
+  if(STANDALONE)wrap.appendChild(h("p",{class:"note",style:"text-align:center;opacity:.65;margin:4px 0 0"},"Zokirov hisob · 4-versiya"));
   return wrap;
 }
 function restore(txt){
@@ -1411,6 +1516,7 @@ lkLoad();if(LK)openLock(false);
 load();
 render();
 initCloud();
+idbSync();
 })();
 </script>
 </body>
