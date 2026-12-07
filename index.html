@@ -355,6 +355,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nowline .tk{animation:tk 1.1s steps(1,end) infinite}
 @keyframes tk{50%{opacity:.12}}
 
+.lk-face{margin-top:16px;min-height:50px;padding:0 24px;gap:10px;font-size:15px;animation:faceglow 2.8s ease-in-out infinite}
+.lk-face .ic{width:22px;height:22px;stroke-width:2.2}
+@keyframes faceglow{0%,100%{box-shadow:0 6px 24px rgba(47,140,255,.45)}50%{box-shadow:0 6px 34px rgba(56,225,255,.85)}}
+
 /* ----- receipt (chek) ----- */
 .rslip{border-style:dashed!important;border-color:rgba(140,170,255,.32)!important}
 .rtot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:2px;padding:11px 0;border-top:1px dashed rgba(140,170,255,.32);font-weight:800;font-size:12px;letter-spacing:.16em;color:var(--ink2)}
@@ -810,12 +814,15 @@ function pinPad(o){
   pad.appendChild(o.face?h("button",{type:"button",class:"key face","aria-label":"Face ID",onclick:function(){if(o.onFace)o.onFace(api)}},icon(FACE_SVG)):h("span",{}));
   pad.appendChild(h("button",{type:"button",class:"key",onclick:function(){press("0")}},"0"));
   pad.appendChild(h("button",{type:"button",class:"key ghost","aria-label":"O‘chirish",onclick:function(){if(!busy){pin=pin.slice(0,-1);paint()}}},icon(BACK_SVG)));
+  if(o.face)root.appendChild(h("button",{type:"button",class:"btn lk-face",onclick:function(){o.onFace(api)}},icon(FACE_SVG),"Face ID bilan ochish"));
   var extra=h("div",{class:"lk-extra"});
   if(o.cancel)extra.appendChild(h("button",{type:"button",onclick:function(){api.close(false)}},"Bekor qilish"));
   if(o.forgot)extra.appendChild(h("button",{type:"button",onclick:function(){o.forgot(api)}},"PINni unutdim"));
   root.appendChild(h("div",{class:"orb a"}));root.appendChild(h("div",{class:"orb b"}));
   root.appendChild(h("div",{class:"lk-top"},h("div",{class:"lk-ring"}),h("div",{class:"lk-coin"},"Z")));
-  root.appendChild(t);root.appendChild(s);root.appendChild(dots);root.appendChild(pad);root.appendChild(extra);
+  root.appendChild(t);root.appendChild(s);root.appendChild(dots);root.appendChild(pad);
+  if(o.face)root.appendChild(root.querySelector(".lk-face"));
+  root.appendChild(extra);
   function kd(e){
     if(!root.isConnected){document.removeEventListener("keydown",kd);return}
     if(e.key>="0"&&e.key<="9"&&e.key.length===1)press(e.key);
@@ -825,13 +832,32 @@ function pinPad(o){
   document.body.appendChild(root);document.body.classList.add("noscroll");
   return api;
 }
-async function faceCheck(){
-  var c=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:b64d(LK.f),transports:["internal"]}],userVerification:"required",timeout:60000}});
-  return !!c;
+var FACE_OK=false;
+try{
+  if(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(v){FACE_OK=!!v},function(){});
+}catch(e){}
+function faceErr(e){
+  var n=(e&&e.name)||"";
+  if(n==="NotAllowedError")return "Face ID bekor qilindi. Yana urinib ko‘ring yoki PIN kiriting.";
+  if(n==="InvalidStateError")return "Bu qurilmada Face ID allaqachon ulangan.";
+  if(n==="NotSupportedError")return "Bu qurilma Face ID ni qo‘llamaydi.";
+  if(n==="SecurityError")return "Face ID bu manzilda ishlamaydi.";
+  if(n==="AbortError")return "Face ID so‘rovi to‘xtatildi.";
+  if(n==="UnknownError")return "Face ID javob bermadi. PIN kiriting.";
+  return "Face ID xatosi"+(n?": "+n:"")+". PIN kiriting.";
 }
-async function tryFace(a){
-  try{if(await faceCheck())unlocked(a)}
-  catch(e){a.sub("Face ID ishlamadi. PIN kiriting.")}
+/* No pre-await here: Safari needs navigator.credentials.get() inside the tap itself. */
+function faceCheck(){
+  return navigator.credentials.get({publicKey:{
+    challenge:crypto.getRandomValues(new Uint8Array(32)),
+    rpId:location.hostname,
+    allowCredentials:[{type:"public-key",id:b64d(LK.f),transports:["internal"]}],
+    userVerification:"required",timeout:60000}}).then(function(c){return !!c});
+}
+function tryFace(a){
+  a.sub("Face ID kutilmoqda…");
+  faceCheck().then(function(ok){if(ok)unlocked(a);else a.sub(lockSub())},function(e){a.sub(faceErr(e))});
 }
 function unlocked(a){a.close(true);coverOnly=false;LA=null;UI.anim=true;render();setTimeout(function(){showGreet()},320)}
 function lockSub(){return LK&&LK.f?"Face ID yoki PIN bilan oching":"PIN kiriting"}
@@ -860,7 +886,6 @@ function openLock(cover){
       else a.sub("PIN noto‘g‘ri. Qolgan urinish: "+(5-LK.fa));
       lkSave();return "bad";
     }});
-  if(!cover&&LK.f&&window.PublicKeyCredential)setTimeout(function(){if(LA)tryFace(LA)},450);
 }
 document.addEventListener("visibilitychange",function(){
   if(!LK)return;
@@ -888,12 +913,20 @@ function setupPin(){newPin(function(s,hh){LK={h:hh,s:s,f:"",fa:0,until:0};lkSave
 function changePin(){verifyPin("PINni almashtirish",function(){newPin(function(s,hh){LK.s=s;LK.h=hh;lkSave();toast("PIN almashtirildi")})})}
 function removeLock(){verifyPin("Qulfni o‘chirish",function(){LK=null;lkSave();render();toast("Qulf o‘chirildi")})}
 function faceOff(){LK.f="";lkSave();render();toast("Face ID o‘chirildi")}
-async function faceEnroll(){
+function faceEnroll(){
   if(!window.PublicKeyCredential||!navigator.credentials){toast("Bu qurilmada Face ID ishlamaydi.");return}
-  try{
-    var cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"Zokirov hisob"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"zokirov",displayName:"Zokirov hisob"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000,attestation:"none"}});
-    LK.f=b64e(cred.rawId);lkSave();render();toast("Face ID yoqildi");
-  }catch(e){toast("Face ID yoqilmadi. PIN ishlayveradi.")}
+  navigator.credentials.create({publicKey:{
+    challenge:crypto.getRandomValues(new Uint8Array(32)),
+    rp:{name:"Zokirov hisob",id:location.hostname},
+    user:{id:crypto.getRandomValues(new Uint8Array(16)),name:userName(),displayName:userName()},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},
+    timeout:60000,attestation:"none"}})
+  .then(function(cred){LK.f=b64e(cred.rawId);lkSave();render();toast("Face ID yoqildi ✓")},
+        function(e){toast(faceErr(e).replace(" PIN kiriting.",""))});
+}
+function faceTest(){
+  faceCheck().then(function(ok){toast(ok?"Face ID ishlayapti ✓":"Face ID javob bermadi")},function(e){toast(faceErr(e).replace(" PIN kiriting.",""))});
 }
 function lockCard(){
   var c=h("section",{class:"card"},h("h2",{class:"sec-t"},"Ekran qulfi"));
@@ -904,10 +937,16 @@ function lockCard(){
   }
   c.appendChild(h("p",{class:"note",style:"margin:0"},"Qulf yoqilgan"+(LK.f?", Face ID ham yoqilgan":"")+". Ilova fonga o‘tib 10 soniyadan ko‘p tursa, qayta qulflanadi."));
   var b=h("div",{class:"btns"});
-  if(window.PublicKeyCredential)b.appendChild(LK.f?h("button",{class:"btn sec",type:"button",onclick:faceOff},"Face ID ni o‘chirish"):h("button",{class:"btn",type:"button",onclick:faceEnroll},"Face ID ni yoqish"));
+  if(window.PublicKeyCredential){
+    if(LK.f){
+      b.appendChild(h("button",{class:"btn",type:"button",onclick:faceTest},"Face ID ni sinash"));
+      b.appendChild(h("button",{class:"btn sec",type:"button",onclick:faceOff},"Face ID ni o‘chirish"));
+    }else b.appendChild(h("button",{class:"btn",type:"button",onclick:faceEnroll},"Face ID ni yoqish"));
+  }
   b.appendChild(h("button",{class:"btn sec",type:"button",onclick:changePin},"PINni almashtirish"));
   b.appendChild(h("button",{class:"btn bad",type:"button",onclick:removeLock},"Qulfni o‘chirish"));
   c.appendChild(b);
+  c.appendChild(h("p",{class:"note"},LK.f?"Qulf ekranidagi “Face ID bilan ochish” tugmasini bosing. iPhone Face ID ni faqat bosilgandan keyin ochadi, shuning uchun o‘zi chiqmaydi.":(window.PublicKeyCredential?(FACE_OK?"Face ID ni yoqsangiz, qulfni yuzingiz bilan ochasiz.":"Bu qurilmada Face ID yoki Touch ID topilmadi."):"Bu brauzer Face ID ni qo‘llamaydi.")));
   c.appendChild(h("p",{class:"note"},"PINni unutsangiz, qulfni tiklash uchun ma’lumot o‘chiriladi. Shuning uchun zaxira nusxa olib turing."));
   return c;
 }
@@ -1516,8 +1555,8 @@ function viewSet(){
       h("li",{},"Saytni Safari’da oching."),
       h("li",{},"Pastdagi “Ulashish” tugmasini bosing."),
       h("li",{},"“Bosh ekranga qo‘shish” ni tanlang.")),
-    h("p",{class:"note"},"Zokirov hisob · 6-versiya")));
-  if(STANDALONE)wrap.appendChild(h("p",{class:"note",style:"text-align:center;opacity:.65;margin:4px 0 0"},"Zokirov hisob · 6-versiya"));
+    h("p",{class:"note"},"Zokirov hisob · 7-versiya")));
+  if(STANDALONE)wrap.appendChild(h("p",{class:"note",style:"text-align:center;opacity:.65;margin:4px 0 0"},"Zokirov hisob · 7-versiya"));
   return wrap;
 }
 function restore(txt){
