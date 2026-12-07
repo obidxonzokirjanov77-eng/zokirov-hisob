@@ -289,6 +289,43 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes brandglow{50%{box-shadow:0 0 24px rgba(56,225,255,.95);transform:scale(1.08)}}
 .alert-ic span,.float{will-change:transform}
 
+/* ----- lock screen ----- */
+.lock{position:fixed;inset:0;z-index:120;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));animation:fade .35s both;transition:opacity .6s ease,transform .6s ease}
+.lock.out{opacity:0;transform:scale(1.12);pointer-events:none}
+.lk-top{position:relative;width:96px;height:96px;display:grid;place-items:center;margin-bottom:4px}
+.lk-top::before{content:"";position:absolute;inset:-24px;border-radius:50%;background:radial-gradient(closest-side,rgba(56,225,255,.4),transparent);animation:breathe 3s ease-in-out infinite}
+.lk-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 35%,#38e1ff 90%,#fff);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:spin 3.2s linear infinite;filter:drop-shadow(0 0 8px rgba(56,225,255,.9))}
+.lk-coin{width:70px;height:70px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-family:var(--disp);font-weight:800;font-size:30px;color:var(--onaccent);box-shadow:0 0 40px rgba(56,225,255,.6),inset 0 -6px 14px rgba(0,40,120,.35),inset 0 5px 12px rgba(255,255,255,.4);animation:coin .8s cubic-bezier(.2,1.4,.4,1) both}
+.lock.ok .lk-coin{animation:okpulse .7s ease both}
+@keyframes okpulse{40%{transform:scale(1.3);box-shadow:0 0 90px rgba(52,224,161,.95)}100%{transform:scale(1.1);box-shadow:0 0 60px rgba(52,224,161,.8)}}
+.lk-t{font-size:20px;font-weight:800;margin:0;position:relative}
+.lk-s{font-size:13.5px;color:var(--ink2);min-height:20px;text-align:center;margin:0;position:relative}
+.dots{display:flex;gap:16px;margin:8px 0 4px;height:18px;position:relative}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(140,170,255,.5);transition:background .15s,box-shadow .15s,transform .25s cubic-bezier(.2,1.6,.4,1)}
+.dots i.on{background:var(--accent2);border-color:var(--accent2);box-shadow:0 0 14px rgba(56,225,255,.9);transform:scale(1.2)}
+.dots.bad i.on{background:var(--bad);border-color:var(--bad);box-shadow:0 0 14px rgba(255,107,122,.9)}
+.dots.shake{animation:lkshake .45s}
+@keyframes lkshake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.pad{position:relative;display:grid;grid-template-columns:repeat(3,72px);gap:12px 22px;margin-top:6px;transition:opacity .35s}
+.key{position:relative;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:27px;font-weight:700;text-align:center;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);transition:background .15s,box-shadow .15s,transform .15s}
+.key:active{background:rgba(56,225,255,.24);box-shadow:inset 0 0 0 1px rgba(56,225,255,.7),0 0 26px rgba(56,225,255,.55);transform:scale(.9)}
+.key.ghost{background:none;box-shadow:none;color:var(--ink2)}
+.key.face{color:var(--accent2)}
+.key .ic{width:28px;height:28px}
+.lk-extra{position:relative;display:flex;gap:16px;margin-top:6px;min-height:40px;font-size:13.5px;font-weight:700;transition:opacity .35s}
+.lk-extra button{color:var(--accent2);padding:10px 8px}
+.lock.cover .pad,.lock.cover .lk-extra{opacity:0;pointer-events:none}
+.btn{position:relative;overflow:hidden}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+.btn:active::before{transform:translateX(120%);transition:transform .55s ease}
+.anim .irow:not(.flash){animation:rowin .55s cubic-bezier(.2,.8,.2,1) .35s both}
+.anim .irow:nth-child(2):not(.flash){animation-delay:.42s}
+.anim .irow:nth-child(3):not(.flash){animation-delay:.49s}
+.anim .irow:nth-child(4):not(.flash){animation-delay:.56s}
+.anim .irow:nth-child(5):not(.flash){animation-delay:.63s}
+.anim .irow:nth-child(n+6):not(.flash){animation-delay:.7s}
+@keyframes rowin{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+
 /* ----- splash ----- */
 .splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;transition:opacity .7s ease,transform .7s ease}
 .splash.out{opacity:0;transform:scale(1.08);pointer-events:none}
@@ -463,16 +500,16 @@ var KEY="zokirov-hisob-v1";
 var S={items:[],settings:{limit:0},mu:{},su:0,goals:[],gu:0,bk:0};
 var storageOK=true;
 function load(){
-  try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);
+  try{var r=localStorage.getItem(KEY);if(r){try{JSON.parse(r)}catch(e){r=localStorage.getItem(KEY+"-prev")}}if(r){var o=JSON.parse(r);
     if(o&&Array.isArray(o.items)){S.items=o.items;S.settings=o.settings||{limit:0};S.mu=o.mu||{};S.su=o.su||0;S.goals=Array.isArray(o.goals)?o.goals:[];S.gu=o.gu||0;S.bk=+o.bk||0}}}
   catch(e){storageOK=false}
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}}
+function save(){try{var j=JSON.stringify(S),was=localStorage.getItem(KEY);localStorage.setItem(KEY,j);if(was&&was!==j)localStorage.setItem(KEY+"-prev",was)}catch(e){if(storageOK)toast("Saqlab bo‘lmadi! Zaxira nusxa oling.");storageOK=false}}
 
 /* ---------- backup ---------- */
 function backupText(){return JSON.stringify({app:"zokirov-hisob",v:2,items:S.items,settings:S.settings,goals:S.goals})}
 function markBackup(){S.bk=Date.now();save()}
-function backupDue(){return S.items.length>=3&&(!S.bk||Date.now()-S.bk>30*864e5)}
+function backupDue(){return S.items.length>=3&&(!S.bk||Date.now()-S.bk>14*864e5)}
 function lastBackupText(){return S.bk?"Oxirgi zaxira nusxa: "+longDate(ymd(new Date(S.bk)))+".":"Zaxira nusxa hali olinmagan. Faylga saqlab, iCloud Drive yoki Telegram’dagi “Saqlangan xabarlar”ga tashlab qo‘ying."}
 function copyBackup(txt){
   try{navigator.clipboard.writeText(txt).then(function(){markBackup();toast("Zaxira matni nusxalandi. Qaydlar yoki Telegram’ga joylang.")},function(){toast("Sozlama bo‘limidagi matnli nusxadan foydalaning.")})}
@@ -491,6 +528,146 @@ function backupFile(){
     return;
   }
   downloadBackup(txt,name);
+}
+
+/* ---------- screen lock (PIN + Face ID) ---------- */
+var LKEY="zokirov-hisob-lock",LK=null,LA=null,hiddenAt=0,coverOnly=false;
+var FACE_SVG='<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1M15 10v1M12 10v3h-1M9 16c1.7 1.3 4.3 1.3 6 0"/>';
+var BACK_SVG='<path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM17 9l-5 6M12 9l5 6"/>';
+function lkLoad(){try{var r=localStorage.getItem(LKEY);LK=r?JSON.parse(r):null;if(!LK||!LK.h||!LK.s)LK=null}catch(e){LK=null}}
+function lkSave(){try{if(LK)localStorage.setItem(LKEY,JSON.stringify(LK));else localStorage.removeItem(LKEY)}catch(e){}}
+function b64e(buf){var a=new Uint8Array(buf),s="",i;for(i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).split("+").join("-").split("/").join("_").split("=").join("")}
+function b64d(s){s=s.split("-").join("+").split("_").join("/");while(s.length%4)s+="=";var r=atob(s),a=new Uint8Array(r.length),i;for(i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function hex(buf){var a=new Uint8Array(buf),s="",i;for(i=0;i<a.length;i++)s+=("0"+a[i].toString(16)).slice(-2);return s}
+async function pinHash(pin,salt){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pin)))}
+function rndHex(){return hex(crypto.getRandomValues(new Uint8Array(12)))}
+function pinPad(o){
+  var old=$("lock");if(old)old.remove();
+  var pin="",busy=false,i,dots=h("div",{class:"dots","aria-hidden":"true"}),t=h("h2",{class:"lk-t"},o.title||""),s=h("p",{class:"lk-s",role:"status"},o.sub||"");
+  for(i=0;i<4;i++)dots.appendChild(h("i",{}));
+  var root=h("div",{id:"lock",class:"lock"+(o.cover?" cover":""),role:"dialog","aria-modal":"true","aria-label":"Ekran qulfi"});
+  function paint(){Array.prototype.forEach.call(dots.children,function(d,k){d.classList.toggle("on",k<pin.length)})}
+  var api={
+    title:function(a,b){t.textContent=a;if(b!=null)s.textContent=b},
+    sub:function(b){s.textContent=b},
+    shake:function(){dots.classList.remove("shake");void dots.offsetWidth;dots.classList.add("shake","bad");try{if(navigator.vibrate)navigator.vibrate(120)}catch(e){}setTimeout(function(){dots.classList.remove("shake","bad");pin="";paint();busy=false},520)},
+    close:function(ok){root.classList.add(ok?"ok":"x");setTimeout(function(){root.classList.add("out")},ok?260:0);setTimeout(function(){root.remove();if(!document.querySelector("#sheet-root .overlay"))document.body.classList.remove("noscroll")},ok?950:650)},
+    reveal:function(){root.classList.remove("cover")},
+    root:root
+  };
+  function press(d){
+    if(busy||pin.length>=4)return;
+    pin+=d;paint();
+    if(pin.length===4){
+      busy=true;
+      Promise.resolve(o.onPin(pin,api)).then(function(r){if(r==="bad")api.shake();else if(r==="next"){pin="";paint();busy=false}},function(){api.shake()});
+    }
+  }
+  var pad=h("div",{class:"pad"});
+  [1,2,3,4,5,6,7,8,9].forEach(function(d){pad.appendChild(h("button",{type:"button",class:"key",onclick:function(){press(String(d))}},String(d)))});
+  pad.appendChild(o.face?h("button",{type:"button",class:"key face","aria-label":"Face ID",onclick:function(){if(o.onFace)o.onFace(api)}},icon(FACE_SVG)):h("span",{}));
+  pad.appendChild(h("button",{type:"button",class:"key",onclick:function(){press("0")}},"0"));
+  pad.appendChild(h("button",{type:"button",class:"key ghost","aria-label":"O‘chirish",onclick:function(){if(!busy){pin=pin.slice(0,-1);paint()}}},icon(BACK_SVG)));
+  var extra=h("div",{class:"lk-extra"});
+  if(o.cancel)extra.appendChild(h("button",{type:"button",onclick:function(){api.close(false)}},"Bekor qilish"));
+  if(o.forgot)extra.appendChild(h("button",{type:"button",onclick:function(){o.forgot(api)}},"PINni unutdim"));
+  root.appendChild(h("div",{class:"orb a"}));root.appendChild(h("div",{class:"orb b"}));
+  root.appendChild(h("div",{class:"lk-top"},h("div",{class:"lk-ring"}),h("div",{class:"lk-coin"},"Z")));
+  root.appendChild(t);root.appendChild(s);root.appendChild(dots);root.appendChild(pad);root.appendChild(extra);
+  function kd(e){
+    if(!root.isConnected){document.removeEventListener("keydown",kd);return}
+    if(e.key>="0"&&e.key<="9"&&e.key.length===1)press(e.key);
+    else if(e.key==="Backspace"&&!busy){pin=pin.slice(0,-1);paint()}
+  }
+  document.addEventListener("keydown",kd);
+  document.body.appendChild(root);document.body.classList.add("noscroll");
+  return api;
+}
+async function faceCheck(){
+  var c=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:b64d(LK.f),transports:["internal"]}],userVerification:"required",timeout:60000}});
+  return !!c;
+}
+async function tryFace(a){
+  try{if(await faceCheck())unlocked(a)}
+  catch(e){a.sub("Face ID ishlamadi. PIN kiriting.")}
+}
+function unlocked(a){a.close(true);coverOnly=false;LA=null;UI.anim=true;render()}
+function lockSub(){return LK&&LK.f?"Face ID yoki PIN bilan oching":"PIN kiriting"}
+function forgotPin(a){
+  var ov,wipe=h("button",{class:"btn bad",type:"button"});
+  armBtn(wipe,"Hammasini o‘chirish","Ha, o‘chirilsin",function(){try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+"-prev")}catch(e){}LK=null;lkSave();location.reload()});
+  var card=h("div",{class:"alert-card lv2",role:"alertdialog","aria-modal":"true"},
+    h("div",{class:"alert-ic"},h("span",{},"🔑")),
+    h("h2",{class:"alert-t"},"PINni unutdingizmi?"),
+    h("p",{class:"alert-p"},"Qulfni tiklash uchun ilovadagi hamma yozuv va maqsad shu telefondan o‘chiriladi."),
+    h("p",{class:"alert-tip"},"Zaxira fayl bo‘lsa, keyin “Fayldan tiklash” bilan hammasini qaytarasiz."),
+    h("div",{class:"btns",style:"justify-content:center"},h("button",{class:"btn sec",type:"button",onclick:function(){ov.remove()}},"Bekor qilish"),wipe));
+  ov=h("div",{class:"overlay center",style:"z-index:130"},card);
+  a.root.appendChild(ov);
+}
+function openLock(cover){
+  if(!LK)return;
+  coverOnly=!!cover;
+  LA=pinPad({cover:cover,title:"Zokirov hisob",sub:lockSub(),face:!!(LK.f&&window.PublicKeyCredential),onFace:tryFace,forgot:forgotPin,
+    onPin:async function(pin,a){
+      var left=(LK.until||0)-Date.now();
+      if(left>0){a.sub("Juda ko‘p xato. "+Math.ceil(left/1000)+" soniyadan keyin urinib ko‘ring.");return "bad"}
+      if(await pinHash(pin,LK.s)===LK.h){LK.fa=0;LK.until=0;lkSave();unlocked(a);return "ok"}
+      LK.fa=(LK.fa||0)+1;
+      if(LK.fa>=5){LK.fa=0;LK.until=Date.now()+60000;a.sub("5 marta xato. 1 daqiqa kuting.")}
+      else a.sub("PIN noto‘g‘ri. Qolgan urinish: "+(5-LK.fa));
+      lkSave();return "bad";
+    }});
+  if(!cover&&LK.f&&window.PublicKeyCredential)setTimeout(function(){if(LA)tryFace(LA)},450);
+}
+document.addEventListener("visibilitychange",function(){
+  if(!LK)return;
+  if(document.visibilityState==="hidden"){hiddenAt=Date.now();if(!$("lock"))openLock(true)}
+  else if(coverOnly&&LA){
+    if(Date.now()-hiddenAt<10000){LA.close(false);LA=null;coverOnly=false}
+    else{coverOnly=false;LA.reveal();if(LK.f&&window.PublicKeyCredential)tryFace(LA)}
+  }
+});
+function verifyPin(title,after){
+  pinPad({title:title,sub:"Joriy PINni kiriting",cancel:true,onPin:async function(pin,a){
+    if(await pinHash(pin,LK.s)===LK.h){a.close(true);after();return "ok"}
+    a.sub("PIN noto‘g‘ri");return "bad";
+  }});
+}
+function newPin(done){
+  var first="";
+  pinPad({title:"Yangi PIN",sub:"4 xonali PIN kiriting",cancel:true,onPin:async function(pin,a){
+    if(!first){first=pin;a.title("PINni takrorlang","Xuddi shu PINni yana kiriting");return "next"}
+    if(pin!==first){first="";a.title("Yangi PIN","Mos kelmadi. Qaytadan kiriting");return "bad"}
+    var s=rndHex(),hh=await pinHash(pin,s);a.close(true);done(s,hh);return "ok";
+  }});
+}
+function setupPin(){newPin(function(s,hh){LK={h:hh,s:s,f:"",fa:0,until:0};lkSave();render();toast("Qulf yoqildi")})}
+function changePin(){verifyPin("PINni almashtirish",function(){newPin(function(s,hh){LK.s=s;LK.h=hh;lkSave();toast("PIN almashtirildi")})})}
+function removeLock(){verifyPin("Qulfni o‘chirish",function(){LK=null;lkSave();render();toast("Qulf o‘chirildi")})}
+function faceOff(){LK.f="";lkSave();render();toast("Face ID o‘chirildi")}
+async function faceEnroll(){
+  if(!window.PublicKeyCredential||!navigator.credentials){toast("Bu qurilmada Face ID ishlamaydi.");return}
+  try{
+    var cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"Zokirov hisob"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"zokirov",displayName:"Zokirov hisob"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000,attestation:"none"}});
+    LK.f=b64e(cred.rawId);lkSave();render();toast("Face ID yoqildi");
+  }catch(e){toast("Face ID yoqilmadi. PIN ishlayveradi.")}
+}
+function lockCard(){
+  var c=h("section",{class:"card"},h("h2",{class:"sec-t"},"Ekran qulfi"));
+  if(!LK){
+    c.appendChild(h("p",{class:"note",style:"margin:0"},"Ilovani PIN yoki Face ID bilan qulflang. Telefonni boshqa odam olsa ham, hisobingiz ochilmaydi."));
+    c.appendChild(h("div",{class:"btns"},h("button",{class:"btn",type:"button",onclick:setupPin},"PIN o‘rnatish")));
+    return c;
+  }
+  c.appendChild(h("p",{class:"note",style:"margin:0"},"Qulf yoqilgan"+(LK.f?", Face ID ham yoqilgan":"")+". Ilova fonga o‘tib 10 soniyadan ko‘p tursa, qayta qulflanadi."));
+  var b=h("div",{class:"btns"});
+  if(window.PublicKeyCredential)b.appendChild(LK.f?h("button",{class:"btn sec",type:"button",onclick:faceOff},"Face ID ni o‘chirish"):h("button",{class:"btn",type:"button",onclick:faceEnroll},"Face ID ni yoqish"));
+  b.appendChild(h("button",{class:"btn sec",type:"button",onclick:changePin},"PINni almashtirish"));
+  b.appendChild(h("button",{class:"btn bad",type:"button",onclick:removeLock},"Qulfni o‘chirish"));
+  c.appendChild(b);
+  c.appendChild(h("p",{class:"note"},"PINni unutsangiz, qulfni tiklash uchun ma’lumot o‘chiriladi. Shuning uchun zaxira nusxa olib turing."));
+  return c;
 }
 
 /* ---------- cloud sync (private per-person documents) ---------- */
@@ -822,7 +999,7 @@ function viewHome(){
     wrap.appendChild(h("div",{class:"banner"},h("span",{},"Hozir namuna ma’lumotlar ko‘rsatilmoqda."),
       h("button",{type:"button",onclick:removeDemo},"Namunani o‘chirish")));
   }else if(backupDue()){
-    wrap.appendChild(h("div",{class:"banner"},h("span",{},S.bk?"Zaxira nusxa olganingizga 1 oydan oshdi.":"Hali zaxira nusxa olinmagan."),h("button",{type:"button",onclick:backupFile},"Saqlash")));
+    wrap.appendChild(h("div",{class:"banner"},h("span",{},S.bk?"Zaxira nusxa olganingizga 2 haftadan oshdi.":"Hali zaxira nusxa olinmagan."),h("button",{type:"button",onclick:backupFile},"Saqlash")));
   }
   var cmp=null;
   if(ps.e>0){
@@ -1054,11 +1231,13 @@ function viewSet(){
     h("p",{class:"note"},"Xarajat limitning 80% iga yetganda va undan oshganda ilova animatsiyali ogohlantirish chiqaradi."),
     h("div",{class:"btns"},h("button",{class:"btn",type:"button",onclick:openLimitSheet},"Limitlarni sozlash"))));
 
+  wrap.appendChild(lockCard());
   var st=h("p",{class:"note",id:"cloud-status",style:"margin:4px 0 0"},cloudText());
+  var ps=h("p",{class:"note",style:"margin:6px 0 0"},"");try{navigator.storage.persisted().then(function(v){ps.textContent=v?"Doimiy xotira: yoqilgan.":"Doimiy xotira: iPhone hali bermagan. Zaxira nusxa olib turing."})}catch(e){}
   var fi=h("input",{type:"file",style:"display:none",onchange:function(){var f=fi.files&&fi.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restore(String(r.result||""))};r.onerror=function(){toast("Faylni o‘qib bo‘lmadi.")};r.readAsText(f);fi.value=""}});
   var ta=h("textarea",{class:"ta",id:"bk",rows:5,spellcheck:"false",placeholder:"Zaxira matni shu yerda chiqadi. Tiklash uchun matnni shu yerga qo‘ying."});
   wrap.appendChild(h("section",{class:"card"},
-    h("h2",{class:"sec-t"},"Ma’lumotlar xavfsizligi"),st,h("p",{class:"note",style:"margin:6px 0 0"},lastBackupText()),
+    h("h2",{class:"sec-t"},"Ma’lumotlar xavfsizligi"),st,h("p",{class:"note",style:"margin:6px 0 0"},lastBackupText()),ps,
     !storageOK?h("p",{class:"err"},"Brauzer saqlashga ruxsat bermayapti. Zaxira nusxa oling."):null,
     h("div",{class:"btns"},
       h("button",{class:"btn sec",type:"button",onclick:function(){
@@ -1228,6 +1407,7 @@ document.addEventListener("visibilitychange",async function(){
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
+lkLoad();if(LK)openLock(false);
 load();
 render();
 initCloud();
