@@ -378,6 +378,34 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .barcode{height:40px;margin:2px 0 8px;opacity:.75;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 8px,var(--ink) 8px 11px,transparent 11px 13px,var(--ink) 13px 14px,transparent 14px 18px)}
 .cno{text-align:center;font-size:11px;letter-spacing:.16em;color:var(--ink2)}
 
+/* ----- greeting ----- */
+.greet{position:fixed;inset:0;z-index:110;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;overflow:hidden;padding:26px;text-align:center;--gc1:#2f8cff;--gc2:#38e1ff;animation:fade .4s both;transition:opacity .7s ease,transform .7s ease}
+.greet.out{opacity:0;transform:scale(1.1);pointer-events:none}
+.greet.tong{--gc1:#ffb84d;--gc2:#ffe9a8}
+.greet.kun{--gc1:#2f8cff;--gc2:#38e1ff}
+.greet.kech{--gc1:#ff7a4d;--gc2:#ffc37a}
+.greet.tun{--gc1:#8a9cff;--gc2:#dbe2ff}
+.g-ic{position:relative;width:132px;height:132px;display:grid;place-items:center;animation:gpop .9s cubic-bezier(.2,1.4,.4,1) both}
+.g-ic::before{content:"";position:absolute;inset:-16px;border-radius:50%;background:radial-gradient(closest-side,var(--gc2),transparent);opacity:.4;animation:breathe 2.6s ease-in-out infinite}
+@keyframes gpop{from{transform:scale(.3) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
+.g-svg{position:relative;width:132px;height:132px;overflow:visible;filter:drop-shadow(0 0 18px var(--gc2))}
+.g-rays{transform-box:view-box;transform-origin:60px 60px;animation:spin 16s linear infinite}
+.g-core{transform-box:view-box;transform-origin:center;animation:corebeat 3s ease-in-out infinite}
+@keyframes corebeat{50%{transform:scale(1.07)}}
+.g-stars circle{fill:#fff;transform-box:fill-box;transform-origin:center;animation:twinkle 2.1s ease-in-out infinite}
+.g-stars circle:nth-child(2){animation-delay:.45s}
+.g-stars circle:nth-child(3){animation-delay:.9s}
+.g-stars circle:nth-child(4){animation-delay:1.35s}
+@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+.g-salam{display:flex;flex-wrap:wrap;justify-content:center;font-size:17px;font-weight:700;color:var(--ink2);margin-top:6px}
+.g-salam span{display:inline-block;animation:letter .55s cubic-bezier(.2,.8,.2,1) both}
+.g-name{font-family:var(--disp);font-weight:800;font-size:31px;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere;background:linear-gradient(135deg,var(--gc1),var(--gc2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px var(--gc2));animation:namein .85s cubic-bezier(.2,1.3,.4,1) 1.05s both}
+@keyframes namein{from{opacity:0;transform:translateY(18px) scale(.86)}to{opacity:1;transform:none}}
+.g-badge{display:inline-flex;align-items:center;gap:7px;padding:8px 17px;border-radius:999px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);font-size:14.5px;font-weight:700;margin-top:4px;animation:letter .6s ease 1.5s both}
+.g-badge .ge{font-size:18px;display:inline-block;animation:ebob 2.6s ease-in-out 2.1s infinite}
+.g-clock{font-size:13px;font-weight:600;color:var(--ink2);animation:letter .6s ease 1.7s both}
+.g-clock b{color:var(--accent2);font-size:14px;font-weight:800;text-shadow:0 0 10px rgba(56,225,255,.55)}
+
 /* ----- splash ----- */
 .splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;transition:opacity .7s ease,transform .7s ease}
 .splash.out{opacity:0;transform:scale(1.08);pointer-events:none}
@@ -576,6 +604,70 @@ function load(){
 function save(){try{var j=JSON.stringify(S),was=localStorage.getItem(KEY);localStorage.setItem(KEY,j);if(was&&was!==j)localStorage.setItem(KEY+"-prev",was)}catch(e){if(storageOK)toast("Saqlab bo‘lmadi! Zaxira nusxa oling.");storageOK=false}
   idbQueue();}
 
+/* ---------- greeting ---------- */
+var greeted=false;
+function greetInfo(){
+  var hh=new Date().getHours();
+  if(hh>=5&&hh<11)return {k:"tong",t:"Xayirli tong",e:"🌅",sky:"sun"};
+  if(hh>=11&&hh<18)return {k:"kun",t:"Xayirli kun",e:"☀️",sky:"sun"};
+  if(hh>=18&&hh<22)return {k:"kech",t:"Xayirli kech",e:"🌇",sky:"sun"};
+  return {k:"tun",t:"Xayirli tun",e:"🌙",sky:"moon"};
+}
+function userName(){return ((S.settings||{}).nm||"").trim()||"Obidxon"}
+function showGreet(force){
+  if((greeted&&!force)||REDUCED)return;
+  greeted=true;
+  var old=$("greet");if(old)old.remove();
+  var g=greetInfo(),d=new Date(),i;
+  var root=h("div",{class:"greet "+g.k,id:"greet"});
+  root.appendChild(h("div",{class:"orb a"}));
+  root.appendChild(h("div",{class:"orb b"}));
+  var svg='<svg class="g-svg" viewBox="0 0 120 120" aria-hidden="true"><defs>'+
+    '<linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--gc1)"/><stop offset="1" stop-color="var(--gc2)"/></linearGradient>'+
+    '<mask id="gM"><rect width="120" height="120" fill="#fff"/><circle cx="80" cy="45" r="29" fill="#000"/></mask></defs>';
+  if(g.sky==="sun"){
+    var rays="";
+    for(i=0;i<12;i++)rays+='<rect x="58.5" y="3" width="3" height="14" rx="1.5" fill="url(#gG)" transform="rotate('+(i*30)+' 60 60)"/>';
+    svg+='<g class="g-rays">'+rays+'</g><circle class="g-core" cx="60" cy="60" r="26" fill="url(#gG)"/>';
+  }else{
+    svg+='<circle class="g-core" cx="56" cy="60" r="30" fill="url(#gG)" mask="url(#gM)"/>'+
+      '<g class="g-stars"><circle cx="97" cy="25" r="3"/><circle cx="21" cy="33" r="2.2"/><circle cx="101" cy="89" r="2.5"/><circle cx="17" cy="93" r="2"/></g>';
+  }
+  svg+='</svg>';
+  var icw=h("div",{class:"g-ic"});icw.innerHTML=svg;root.appendChild(icw);
+  var sal=h("div",{class:"g-salam"});
+  "Assalomu alaykum".split("").forEach(function(ch,j){
+    sal.appendChild(h("span",{style:"animation-delay:"+(0.35+j*0.045)+"s"},ch===" "?" ":ch));
+  });
+  root.appendChild(sal);
+  root.appendChild(h("div",{class:"g-name"},userName()));
+  root.appendChild(h("div",{class:"g-badge"},h("span",{class:"ge"},g.e),g.t));
+  root.appendChild(h("div",{class:"g-clock"},h("b",{},pad(d.getHours())+":"+pad(d.getMinutes()))," · "+WD[d.getDay()]+", "+d.getDate()+" "+MONTHS[d.getMonth()]));
+  document.body.appendChild(root);document.body.classList.add("noscroll");
+  var done=false;
+  function out(){
+    if(done)return;done=true;
+    root.classList.add("out");
+    if(!document.querySelector("#sheet-root .overlay")&&!$("lock"))document.body.classList.remove("noscroll");
+    setTimeout(function(){root.remove()},760);
+  }
+  root.addEventListener("click",out);
+  setTimeout(out,3000);
+}
+function nameCard(){
+  var i=h("input",{class:"field",id:"s-name",type:"text",maxlength:24,placeholder:"Obidxon","aria-label":"Ismingiz",autocomplete:"off"});
+  i.value=(S.settings.nm||"");
+  return h("section",{class:"card"},
+    h("h2",{class:"sec-t"},"Salomlashuv"),
+    h("p",{class:"note",style:"margin:0 0 10px"},"Ilova ochilganda sizni ism bilan kutib oladi. Vaqtga qarab xayirli tong, xayirli kun, xayirli kech yoki xayirli tun deydi."),
+    h("label",{class:"lbl","for":"s-name"},"Ismingiz"),i,
+    h("div",{class:"btns"},
+      h("button",{class:"btn",type:"button",onclick:function(){
+        S.settings.nm=i.value.trim().slice(0,24);S.su=Date.now();dirtyS=true;save();queueSync();render();toast("Saqlandi");
+      }},"Saqlash"),
+      h("button",{class:"btn sec",type:"button",onclick:function(){showGreet(true)}},"Ko‘rish")));
+}
+
 /* ---------- durable storage: IndexedDB mirror + daily restore points ---------- */
 var IDB=null,idbT=null;
 function idbOpen(){
@@ -741,7 +833,7 @@ async function tryFace(a){
   try{if(await faceCheck())unlocked(a)}
   catch(e){a.sub("Face ID ishlamadi. PIN kiriting.")}
 }
-function unlocked(a){a.close(true);coverOnly=false;LA=null;UI.anim=true;render()}
+function unlocked(a){a.close(true);coverOnly=false;LA=null;UI.anim=true;render();setTimeout(function(){showGreet()},320)}
 function lockSub(){return LK&&LK.f?"Face ID yoki PIN bilan oching":"PIN kiriting"}
 function forgotPin(a){
   var ov,wipe=h("button",{class:"btn bad",type:"button"});
@@ -1381,6 +1473,7 @@ function openGoalSheet(g){
 /* ---------- views: settings ---------- */
 function viewSet(){
   var wrap=h("div",{class:"stack"});
+  wrap.appendChild(nameCard());
   var limV=+S.settings.limit||0,clN=Object.keys(S.settings.cl||{}).filter(function(k){return S.settings.cl[k]>0}).length;
   wrap.appendChild(h("section",{class:"card"},
     h("h2",{class:"sec-t"},"Limitlar"),
@@ -1423,8 +1516,8 @@ function viewSet(){
       h("li",{},"Saytni Safari’da oching."),
       h("li",{},"Pastdagi “Ulashish” tugmasini bosing."),
       h("li",{},"“Bosh ekranga qo‘shish” ni tanlang.")),
-    h("p",{class:"note"},"Zokirov hisob · 5-versiya")));
-  if(STANDALONE)wrap.appendChild(h("p",{class:"note",style:"text-align:center;opacity:.65;margin:4px 0 0"},"Zokirov hisob · 5-versiya"));
+    h("p",{class:"note"},"Zokirov hisob · 6-versiya")));
+  if(STANDALONE)wrap.appendChild(h("p",{class:"note",style:"text-align:center;opacity:.65;margin:4px 0 0"},"Zokirov hisob · 6-versiya"));
   return wrap;
 }
 function restore(txt){
@@ -1457,6 +1550,7 @@ function restore(txt){
   }
   if(o.settings){
     var chg=false;
+    if(o.settings.nm&&!S.settings.nm){S.settings.nm=String(o.settings.nm).slice(0,24);chg=true}
     if(+o.settings.limit>0&&!(+S.settings.limit>0)){S.settings.limit=+o.settings.limit;chg=true}
     if(o.settings.cl&&typeof o.settings.cl==="object"&&!Object.keys(S.settings.cl||{}).length){
       var ncl={};CATS.x.forEach(function(c){var v=+o.settings.cl[c.k];if(v>0)ncl[c.k]=Math.round(v)});
@@ -1581,6 +1675,7 @@ document.addEventListener("visibilitychange",async function(){
     sp.classList.add("out");
     document.body.classList.remove("noscroll");
     UI.anim=true;render();
+    if(!LK)setTimeout(function(){showGreet()},260);
     setTimeout(function(){sp.remove()},800);
   }
   sp.addEventListener("click",finish);
