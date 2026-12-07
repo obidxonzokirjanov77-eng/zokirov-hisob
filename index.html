@@ -460,14 +460,38 @@ function confetti(){
 
 /* ---------- storage ---------- */
 var KEY="zokirov-hisob-v1";
-var S={items:[],settings:{limit:0},mu:{},su:0,goals:[],gu:0};
+var S={items:[],settings:{limit:0},mu:{},su:0,goals:[],gu:0,bk:0};
 var storageOK=true;
 function load(){
   try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);
-    if(o&&Array.isArray(o.items)){S.items=o.items;S.settings=o.settings||{limit:0};S.mu=o.mu||{};S.su=o.su||0;S.goals=Array.isArray(o.goals)?o.goals:[];S.gu=o.gu||0}}}
+    if(o&&Array.isArray(o.items)){S.items=o.items;S.settings=o.settings||{limit:0};S.mu=o.mu||{};S.su=o.su||0;S.goals=Array.isArray(o.goals)?o.goals:[];S.gu=o.gu||0;S.bk=+o.bk||0}}}
   catch(e){storageOK=false}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}}
+
+/* ---------- backup ---------- */
+function backupText(){return JSON.stringify({app:"zokirov-hisob",v:2,items:S.items,settings:S.settings,goals:S.goals})}
+function markBackup(){S.bk=Date.now();save()}
+function backupDue(){return S.items.length>=3&&(!S.bk||Date.now()-S.bk>30*864e5)}
+function lastBackupText(){return S.bk?"Oxirgi zaxira nusxa: "+longDate(ymd(new Date(S.bk)))+".":"Zaxira nusxa hali olinmagan. Faylga saqlab, iCloud Drive yoki Telegram’dagi “Saqlangan xabarlar”ga tashlab qo‘ying."}
+function copyBackup(txt){
+  try{navigator.clipboard.writeText(txt).then(function(){markBackup();toast("Zaxira matni nusxalandi. Qaydlar yoki Telegram’ga joylang.")},function(){toast("Sozlama bo‘limidagi matnli nusxadan foydalaning.")})}
+  catch(e){toast("Sozlama bo‘limidagi matnli nusxadan foydalaning.")}
+}
+function downloadBackup(txt,name){
+  if(STANDALONE){copyBackup(txt);return}
+  try{var u=URL.createObjectURL(new Blob([txt],{type:"text/plain"})),a=h("a",{href:u,download:name});document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);markBackup();render();toast("Fayl yuklab olindi")}
+  catch(e){copyBackup(txt)}
+}
+function backupFile(){
+  var txt=backupText(),name="zokirov-hisob-zaxira-"+today()+".json",f=null;
+  try{f=new File([txt],name,{type:"text/plain"})}catch(e){}
+  if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:"Zokirov hisob zaxira"}).then(function(){markBackup();render();toast("Zaxira saqlandi")},function(e){if(!e||e.name!=="AbortError")downloadBackup(txt,name)});
+    return;
+  }
+  downloadBackup(txt,name);
+}
 
 /* ---------- cloud sync (private per-person documents) ---------- */
 var cloud={state:"checking",col:null,last:0};
@@ -797,6 +821,8 @@ function viewHome(){
   }else if(hasDemo()){
     wrap.appendChild(h("div",{class:"banner"},h("span",{},"Hozir namuna ma’lumotlar ko‘rsatilmoqda."),
       h("button",{type:"button",onclick:removeDemo},"Namunani o‘chirish")));
+  }else if(backupDue()){
+    wrap.appendChild(h("div",{class:"banner"},h("span",{},S.bk?"Zaxira nusxa olganingizga 1 oydan oshdi.":"Hali zaxira nusxa olinmagan."),h("button",{type:"button",onclick:backupFile},"Saqlash")));
   }
   var cmp=null;
   if(ps.e>0){
@@ -1029,17 +1055,19 @@ function viewSet(){
     h("div",{class:"btns"},h("button",{class:"btn",type:"button",onclick:openLimitSheet},"Limitlarni sozlash"))));
 
   var st=h("p",{class:"note",id:"cloud-status",style:"margin:4px 0 0"},cloudText());
+  var fi=h("input",{type:"file",style:"display:none",onchange:function(){var f=fi.files&&fi.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restore(String(r.result||""))};r.onerror=function(){toast("Faylni o‘qib bo‘lmadi.")};r.readAsText(f);fi.value=""}});
   var ta=h("textarea",{class:"ta",id:"bk",rows:5,spellcheck:"false",placeholder:"Zaxira matni shu yerda chiqadi. Tiklash uchun matnni shu yerga qo‘ying."});
   wrap.appendChild(h("section",{class:"card"},
-    h("h2",{class:"sec-t"},"Ma’lumotlar xavfsizligi"),st,
+    h("h2",{class:"sec-t"},"Ma’lumotlar xavfsizligi"),st,h("p",{class:"note",style:"margin:6px 0 0"},lastBackupText()),
     !storageOK?h("p",{class:"err"},"Brauzer saqlashga ruxsat bermayapti. Zaxira nusxa oling."):null,
     h("div",{class:"btns"},
       h("button",{class:"btn sec",type:"button",onclick:function(){
-        ta.value=JSON.stringify({app:"zokirov-hisob",v:2,items:S.items,settings:S.settings,goals:S.goals});
+        ta.value=backupText();markBackup();
         try{navigator.clipboard.writeText(ta.value).then(function(){toast("Nusxa olindi")},function(){ta.focus();ta.select();toast("Matnni belgilab nusxa oling")})}
         catch(e){ta.focus();ta.select();toast("Matnni belgilab nusxa oling")}
       }},"Zaxira nusxa olish"),
       h("button",{class:"btn sec",type:"button",onclick:function(){restore(ta.value)}},"Zaxiradan tiklash")),
+    h("div",{class:"btns"},h("button",{class:"btn",type:"button",onclick:backupFile},"Faylga saqlash"),h("button",{class:"btn sec",type:"button",onclick:function(){fi.click()}},"Fayldan tiklash")),fi,
     h("div",{style:"margin-top:12px"},ta),
     h("p",{class:"note"},"Tiklash mavjud yozuvlarni o‘chirmaydi, faqat yo‘qlarini qo‘shadi.")));
 
@@ -1199,6 +1227,7 @@ document.addEventListener("visibilitychange",async function(){
 
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
 load();
 render();
 initCloud();
